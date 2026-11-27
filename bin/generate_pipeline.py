@@ -80,7 +80,12 @@ with open(out("setup","core.setup"),"w") as fdelay:
     fdelay.write("export MMMC_FILE=\n")
     fdelay.write("export LEF_FILES=\"\"\n")
     fdelay.write("export PRIMARY_LIB=\"\"\n")
+    fdelay.write("export GDS_LAYERMAP=\"\"\n")
+    fdelay.write("export GDS_MERGE_FILES=\"\"\n")
     fdelay.write("export WELLTAP_SPACING=\"\"\n")
+
+
+    
 
 for s in ["pipeline", "VE_block"]:
     with open(out("setup",s+".setup"),"w") as fdelay:
@@ -100,28 +105,29 @@ for s in ["pipeline", "VE_block"]:
         fdelay.write("#export FLOORPLAN_DIMENSION=\"<dx_core> <dy_core> <margin>\"\n")
 
 with open(out("implementation","helpers.tcl"),"w") as fdelay:
-    fdelay.write("#----------------------------------------------------------------------")
-    fdelay.write("# Load technology independent helpers")
-    fdelay.write("#----------------------------------------------------------------------")
-    fdelay.write("if { [ info exists VE_HOME ] == 0 } {")
-    fdelay.write("    if { [ info exists ::env(VE_HOME) ]  == 1 } {")
-    fdelay.write("        set VE_HOME $env(VE_HOME)")
-    fdelay.write("    } else {")
-    fdelay.write("        puts \"VE_HOME must be set before executing innovus_stylus.tcl or genus_stylus.tcl\"")
-    fdelay.write("    }")
-    fdelay.write("}")
-    fdelay.write("puts \"NOTE: uncomment BOTH set tcl_interactive lines to reduce noise!\"")
-    fdelay.write("#set tcl_interactive false")
-    fdelay.write("source  ${VE_HOME}/scripts/helpers/env.tcl")
-    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/ve.tcl")
-    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/timing.tcl")
-    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/tech.tcl")
-    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/firm.tcl")
-    fdelay.write("source  $cfg_env(BASE_DIR)/setup/required_delays.tcl")
-    fdelay.write("if {[file exists  $cfg_env(BASE_DIR)/setup/site.tcl] } {")
-    fdelay.write("    source $cfg_env(BASE_DIR)/setup/site.tcl")
-    fdelay.write("}")
-    fdelay.write("#set tcl_interactive true")
+    fdelay.write("#----------------------------------------------------------------------\n")
+    fdelay.write("# Load technology independent helpers\n")
+    fdelay.write("#----------------------------------------------------------------------\n")
+    fdelay.write("if { [ info exists VE_HOME ] == 0 } {\n")
+    fdelay.write("    if { [ info exists ::env(VE_HOME) ]  == 1 } {\n")
+    fdelay.write("        set VE_HOME $env(VE_HOME)\n")
+    fdelay.write("    } else {\n")
+    fdelay.write("        puts \"VE_HOME must be set before executing innovus_stylus.tcl or genus_stylus.tcl\"\n")
+    fdelay.write("    }\n")
+    fdelay.write("}\n")
+    fdelay.write("puts \"NOTE: uncomment BOTH set tcl_interactive lines to reduce noise!\"\n")
+    fdelay.write("#set tcl_interactive false\n")
+    fdelay.write("source  ${VE_HOME}/scripts/helpers/env.tcl\n")
+    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/ve.tcl\n")
+    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/timing.tcl\n")
+    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/tech.tcl\n")
+    fdelay.write("source  $cfg_env(VE_HOME)/scripts/helpers/firm.tcl\n")
+    fdelay.write("source  $cfg_env(BASE_DIR)/setup/required_delays.tcl\n")
+    fdelay.write("if {[file exists  $cfg_env(BASE_DIR)/setup/site.tcl] } {\n")
+    fdelay.write("    source $cfg_env(BASE_DIR)/setup/site.tcl\n")
+    fdelay.write("}\n")
+    fdelay.write("#set tcl_interactive true\n")
+    fdelay.write("report_cfg_env\n")
 
 
 with open(out("setup","required_delays.tcl"),"w") as fdelay:
