@@ -187,16 +187,16 @@ if { $is_pipeline || !($uses_hardmacro || $uses_firmmacro) } {
     timing::tune_request
     #Check and fix if possible
     delete_drc_markers
-    check_fillers
+    check_filler -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
     if { [llength [get_db markers -if {.type == *place  &&  .subtype == NoFillerViolation} ]] > 0 } {
         tech::delete_filler_cells
         tech::add_filler_cells
     }
-    check_place 
+    check_place -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
     if { [llength [get_db markers -if {.type == *place }  &&  .subtype != NoFillerViolation]] > 0 } {
         place_eco  
     }
-    check_place 
+    check_place -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
     if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
         route_eco -fix_drc 
     }
@@ -204,7 +204,6 @@ if { $is_pipeline || !($uses_hardmacro || $uses_firmmacro) } {
     if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
         route_eco  
     }
-
 
     ve::doOutputs "tuned"
 } else {
@@ -230,15 +229,17 @@ extract_rc
 
 set OUT_DIR   $::cfg_env(TOP_DESIGN)/deliverables 
 file mkdir    $OUT_DIR
+foreach dir [list gds lef def model/verilog model/timing firm] {
+    file mkdir ${OUT_DIR}/$dir
+}
+
 write_netlist ${OUT_DIR}/model/verilog/$::cfg_env(TOP_DESIGN)_pnr.v
 write_netlist ${OUT_DIR}/model/verilog/$::cfg_env(TOP_DESIGN)_pnr_pg.v -include_pg_ports 
 write_sdf     ${OUT_DIR}/model/verilog/$::cfg_env(TOP_DESIGN).sdf
 
-
 if {$ve::system_spec(num_exps) == 1 } {
     firm::dump_macro ${OUT_DIR}/firm/$::cfg_env(TOP_DESIGN)_firm_macro.tcl
 }
-
 
 foreach view [get_db [get_db analysis_views -if .is_setup] .name] {
     write_sdc -view $view ${OUT_DIR}/$::cfg_env(TOP_DESIGN)_${view}.sdc

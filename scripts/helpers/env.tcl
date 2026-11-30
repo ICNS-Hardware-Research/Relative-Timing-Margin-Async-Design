@@ -116,8 +116,25 @@ proc report_cfg_env { } {
     puts "${key}:\t$::cfg_env($key)"
   }
 }
-
+proc check_cfg_env { {quiet ""}} {
+  set errors []
+  foreach element [array names ::cfg_env ] {
+    if {[string first "/" $::cfg_env($element)] >=  0} {
+      foreach file [regexp -inline -all --  {\S+} $::cfg_env($element)] {
+        if { [file exists $file] == 0 } {
+          set err  "ENV_ERROR: $element $file - file does not exist"
+          if {$quiet == "" } {
+            puts $err
+          }
+          lappend  errors $err
+        }
+      }
+    }
+  }
+  return $errors
+}
 
 reset_cfg_env
 load_cfg_env
 report_cfg_env 
+check_cfg_env

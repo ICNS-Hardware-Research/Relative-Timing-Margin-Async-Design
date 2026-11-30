@@ -96,9 +96,28 @@ namespace eval ve {
         foreach val [lsort [array names spec]] {
             puts $fp "${val}:\t$spec($val)"
         }
+        set err_count 0
+        if { $spec(num_exps) <1 } {
+            puts $fp "SYS_ERROR: num_exps was 0 - likely cause verilog for pipline not loaded"
+            puts "SYS_ERROR: num_exps was 0 - likely cause verilog for pipline not loaded"
+            incr err_count
+        }
+
+        set errors [check_cfg_env -quiet ]
+        foreach err $errors {
+            puts $fp "$err"
+            puts "$err"
+            incr err_count
+        }
+        
         if { $filename != "" } {
             close $fp
         }
+        if { $err_count> 0 } {
+            puts "Exiting due to $err_count errors "
+            exit
+        }
+        return $err_count
     } 
     proc get_supplies { } {		
         return [concat [get_db nets -if {.is_power==true && .is_physical_only==true}] [get_db nets -if {.is_ground==true && .is_physical_only==true}] ]
