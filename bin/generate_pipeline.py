@@ -68,7 +68,7 @@ for target in args.target_delay:
 num=0     
 if not args.compact:
     delays_required.sort(key=float)     
-for d in ("include", "setup", "doc", "implementation"):
+for d in ("include", "setup", "doc", "implementation", "constraints"):
     os.makedirs(out(d), exist_ok=True)
 
 with open(out("setup","core.setup"),"w") as fdelay:
@@ -84,7 +84,7 @@ with open(out("setup","core.setup"),"w") as fdelay:
     fdelay.write("export GDS_MERGE_FILES=\"\"\n")
     fdelay.write("export WELLTAP_SPACING=\"\"\n")
 
-for s in ["pipeline", "VE_block" "VE_block_firm"]:
+for s in ["pipeline", "VE_block", "VE_block_firm"]:
     with open(out("setup",s+".setup"),"w") as fdelay:
         fdelay.write("#!/usr/bin/env bash\n")
         fdelay.write("# DO NOT MODIFY ---------------------------------------------\n")
@@ -98,7 +98,7 @@ for s in ["pipeline", "VE_block" "VE_block_firm"]:
         fdelay.write("#---------------------------------------------\n")
         fdelay.write("export BASE_DIR=`dirname $BASE_DIR`\n")
         fdelay.write(". ${BASE_DIR}/setup/core.setup\n")
-        if s == VE_block_firm:  
+        if s == "VE_block_firm":
             fdelay.write("export TOP_DESIGN=VE_block_firm\n")
             fdelay.write("export TOP_DESIGN_VC==${BASE_DIR}/setup/VE_block_firm.vc")
             fdelay.write("export FIRM_MACRO_FILE=${IMPLEMENTATION_DIR}/pipeline/deliverables/firm/pipeline_firm_macro.tcl")
@@ -198,7 +198,7 @@ for s in ["pipeline", "VE_block"]:
         fdelay.write("    -state {STD_V  -logic_expr {ss_top == STD_V}} \\")
         fdelay.write("    -state {HIGH_V -logic_expr {ss_top == HIGH_V}}")
 for s in ["pipeline", "VE_block"]:
-    with open(out("constraints",s+"sdc"),"w") as fdelay:
+    with open(out("constraints",s+".sdc"),"w") as fdelay:
         fdelay.write("set period 1000")
         fdelay.write("create_clock -name clk -period $period [get_ports CLK]")
         fdelay.write("")
@@ -215,12 +215,7 @@ for s in ["pipeline", "VE_block"]:
         fdelay.write("set_load 5.0 [all_outputs]")
 
 
-with open(out("setup","setup/VE_block_firm.vc"),"w") as fdelay:
-    fdelay.write("+incdir+${INCLUDE_PATH} +libext+.v+.sv")
-    fdelay.write("${IMPLEMENTATION_DIR}/pipeline/deliverables/model/verilog/pipeline_pnr.v")
-    fdelay.write("${LOGICAL_PATH}/VarExperiment/verilog/VE_block.sv")
-
-with open(out("constraints","setup/VE_block.upf"),"w") as fdelay:
+with open(out("setup","VE_block_firm.vc"),"w") as fdelay:
     fdelay.write("+incdir+${INCLUDE_PATH} +libext+.v+.sv")
     fdelay.write("${IMPLEMENTATION_DIR}/pipeline/deliverables/model/verilog/pipeline_pnr.v")
     fdelay.write("${LOGICAL_PATH}/VarExperiment/verilog/VE_block.sv")
