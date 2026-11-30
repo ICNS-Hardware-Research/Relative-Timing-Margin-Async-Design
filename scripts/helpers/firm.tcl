@@ -127,6 +127,8 @@ namespace eval firm {
         set message ""
         set bounds {}
         set gap -1
+        set x [get_db $li .bbox.ur.x]
+        
         for {set i [expr $spec(num_exps) - 1 ]} { $i >= 0 } {set i [expr $i -1 ]} {            
             set name [ve::getBASE_DESIGN $i]
             set lx $x
