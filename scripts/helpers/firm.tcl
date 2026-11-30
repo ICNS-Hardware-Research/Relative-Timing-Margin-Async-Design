@@ -23,9 +23,7 @@ namespace eval firm {
         set bestRow  ""
         set bestDist ""
         set rows [get_db rows]
-        puts "Snap num_rows: [llength $rows] x: $x y: $y  width: $width flipclass: $flipClass"
         foreach row $rows {
-            
             if { [_rowFlipClass [get_db $row .orient]] ne $flipClass } { continue }
             set r [get_db $row .rect]
             if { [llength $r] == 1 } { set r [lindex $r 0] }
@@ -118,30 +116,49 @@ namespace eval firm {
         set x  [get_db $ll .x]
         set y  [get_db $ll .y]
         set li [get_db insts -if { .bbox.ll.x == $x && .bbox.ll.y == $y }]
-        set x  [get_db $li .bbox.ur.x]
-        set y  [get_db $li .bbox.ur.y]
+        set ur [get_db current_design .core_bbox.ur]
+        set rx [get_db $ur .x] 
+        set ri [lindex [get_db insts -if { .bbox.ur.x == $rx  } ] 0]
+        puts "ll [get_db $li .bbox] ur [get_db $ri .bbox]"
+        set availiable_width [expr [get_db $ri .bbox.ll.x]  - [get_db $li .bbox.ur.x ]]
+
+        set macro_range {}
         array set spec [ve::getSpec]
         set message ""
         set bounds {}
+        set gap -1
         for {set i [expr $spec(num_exps) - 1 ]} { $i >= 0 } {set i [expr $i -1 ]} {            
             set name [ve::getBASE_DESIGN $i]
+            set lx $x
             place_firm_macro $filename $name $x $y
             set message "${message}\ninst: $name $x $y"
             foreach inst  [get_db insts  -if {.place_status != unplaced &&  .base_cell.lib_cells.pin_count > 0  }] {
-                set ix  [get_db $inst  .bbox.ur.x]
-                if { $ix > $x } {
-                    lappend bounds [list $x $ix]
-                    set x $ix
+                set rx  [get_db $inst  .bbox.ur.x]
+                if { $rx > $x } {
+                    lappend bounds [list $x $rx]
+                    set x $rx
                 }
             } 
+            lappend macro_range [list $lx $x] 
+            set macro_width [expr $x - $lx ]
+            if { $gap == -1 } {
+                puts "Macro width: $macro_width avaliable width: $availiable_width "
+                set gap [expr $availiable_width - ($spec(num_exps) * $macro_width)]
+                puts "Spare space: $gap"
+                set gap [expr $gap / ($spec(num_exps) -1)]
+                set gap [expr int($gap/[get_db sites .size.x ]) * [get_db sites .size.x ]]
+                puts "Spacing: $gap"
+            }
+            set x [expr $x + $gap]
         }
-        
+        puts "Macro width: $macro_width  gap: $gap"
+        puts $macro_range
         puts $message
-        puts $bounds
+       # puts $bounds
     }
    
     proc place_firm_macro { filename name {x UNDEFINED} {y UNDEFINED} } {
-        puts "Running $filename $name $x $y "
+        puts "Running place_firm_macro $name $x $y "
         array set tap_locations {}
         if { ![file exists $filename] } {
             puts "ERROR: placeMacro: file '$filename' not found"

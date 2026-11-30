@@ -65,11 +65,9 @@ if { [llength [get_db insts -if { .base_cell.class == core_welltap && .place_sta
         set ::cfg_env(FLOORPLAN_DIMENSIONS) [concat $::cfg_env(FLOORPLAN_DIMENSIONS) [lindex $::cfg_env(FLOORPLAN_DIMENSIONS) 2]  [lindex $::cfg_env(FLOORPLAN_DIMENSIONS) 2]  [lindex $::cfg_env(FLOORPLAN_DIMENSIONS) 2] ]
     }
     create_floorplan  -floorplan_origin llcorner -core_size $::cfg_env(FLOORPLAN_DIMENSIONS)  -core_margins_by die 
+    tech::add_endcaps 
 
-    # Optional: pin placement, macro placement, blockages, etc.
-    if {[ info exists ::cfg_env(IO_FILE)] && $::cfg_env(IO_FILE) ne "" && [file exists $::cfg_env(IO_FILE)] } { 
-        source $::cfg_env(IO_FILE) 
-    }
+
 
     if { [info exists ve::system_spec] == 1  && $ve::system_spec(num_exps) > 1  && $::cfg_env(FIRM_MACRO_FILE) != "" }  {
         #This will add encaps and welltaps along with "Firm macros" which are preplaced cells 
@@ -81,6 +79,15 @@ if { [llength [get_db insts -if { .base_cell.class == core_welltap && .place_sta
         # If however we have >2 power supplies and taps with 4 power connections  assume we are triple-well
         tech::add_welltaps 
     }
+    
+    # Optional: pin placement, macro placement, blockages, etc.
+    if {[ info exists ::cfg_env(IO_FILE)] && $::cfg_env(IO_FILE) ne "" && [file exists $::cfg_env(IO_FILE)] } { 
+        source $::cfg_env(IO_FILE) 
+    } else {
+        ve::add_pins [tech::get_layer_name 4]
+    }
+    tech::add_port_buffers
+
     ve::doOutputs  "floorplan"
 } else {
     puts "INFO: Floorplan already done  SKIPPING "
@@ -128,9 +135,7 @@ if {[get_db current_design .is_placed] == false } {
     set y  [get_db [get_db current_design .core_bbox.ur.y]]
     set xs [get_db [get_db current_design .core_bbox.ll.x]]
     set xe [get_db [get_db current_design .core_bbox.ur.x]]
-    ve::add_pins [tech::get_layer_name 4]
-    edit_pin -edge 1 -spread_direction clockwise  -layer [tech::get_layer_name 4] -spread_type range -start [list $xs $y] -end [list $xe $y] -pin [get_db ports .name]
-    tech::add_port_buffers
+  
     place_opt_design
     tech::add_tie_cells
 
@@ -182,44 +187,39 @@ if { $is_pipeline || !($uses_hardmacro || $uses_firmmacro) } {
     puts "INFO: Tuning system"
     set_db extract_rc_engine post_route
     extract_rc
+    set_db delaycal_enable_si true
+    opt_design -post_route -setup -hold
 
     timing::tune_delaylines
     timing::tune_request
-    #Check and fix if possible
-    delete_drc_markers
-    check_filler -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
-    if { [llength [get_db markers -if {.type == *place  &&  .subtype == NoFillerViolation} ]] > 0 } {
-        tech::delete_filler_cells
-        tech::add_filler_cells
-    }
-    check_place -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
-    if { [llength [get_db markers -if {.type == *place }  &&  .subtype != NoFillerViolation]] > 0 } {
-        place_eco  
-    }
-    check_place -out_file $::cfg_env(TOP_DESIGN)/${sub}/${stage}/reports
-    if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
-        route_eco -fix_drc 
-    }
-
-    if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
-        route_eco  
-    }
-
     ve::doOutputs "tuned"
 } else {
     puts "INFO: Tuning is disabled due to using firm/hard macro"
 }
-
 #----------------------------------------------------------------------
-# 8. Post-route optimisation
+#8. Finalise - tidy up 
 #----------------------------------------------------------------------
-
-set_db delaycal_enable_si true
-opt_design -post_route -setup -hold
-tech::delete_filler_cells
-tech::add_filler_cells
-ve::doOutputs "final"
-
+    #Check and fix if possible
+    delete_drc_markers
+    file mkdir  $::cfg_env(TOP_DESIGN)/cds/final
+    check_filler -out_file $::cfg_env(TOP_DESIGN)/cds/tuned/reports/need_fix_filler.rpt
+    if { [llength [get_db markers -if {.type == *place  &&  .sub_type ==  no_filler_violation} ]] > 0 } {
+        tech::delete_filler_cells
+        tech::add_filler_cells
+    }
+    check_place  $::cfg_env(TOP_DESIGN)/cds/final/reports/need_fix_place.rpt
+    if { [llength [get_db markers -if {.type == *place   &&  .sub_type != no_filler_violation} ]] > 0 } {
+        place_eco  
+    }
+    check_drc -out_file  $::cfg_env(TOP_DESIGN)/cds/final/reports/need_fix_drc.rpt
+    if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
+        route_eco -fix_drc 
+    }
+    check_drc -out_file  $::cfg_env(TOP_DESIGN)/cds/final/reports/need_fix2_drc.rpt
+    if { [llength [get_db markers -if {.type == *drc  || .sub_type == *DRC* }]] > 0 } {
+        route_eco  
+    }
+    ve::doOutputs "final"
 
 #----------------------------------------------------------------------
 # 9. Outputs
@@ -240,7 +240,10 @@ write_sdf     ${OUT_DIR}/model/verilog/$::cfg_env(TOP_DESIGN).sdf
 if {$ve::system_spec(num_exps) == 1 } {
     firm::dump_macro ${OUT_DIR}/firm/$::cfg_env(TOP_DESIGN)_firm_macro.tcl
 }
+foreach view [get_db [get_db analysis_views -if { .is_setup || .is_hold}] .name] {
+    write_timing_model -view $view -lib_name $::cfg_env(TOP_DESIGN)_${view} ${OUT_DIR}/model/timing/$::cfg_env(TOP_DESIGN)_${view}.lib
 
+}
 foreach view [get_db [get_db analysis_views -if .is_setup] .name] {
     write_sdc -view $view ${OUT_DIR}/$::cfg_env(TOP_DESIGN)_${view}.sdc
 }

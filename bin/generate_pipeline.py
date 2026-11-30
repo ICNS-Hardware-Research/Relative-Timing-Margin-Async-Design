@@ -99,15 +99,17 @@ for s in ["pipeline", "VE_block", "VE_block_firm"]:
         fdelay.write("export BASE_DIR=`dirname $BASE_DIR`\n")
         fdelay.write(". ${BASE_DIR}/setup/core.setup\n")
         if s == "VE_block_firm":
-            fdelay.write("export TOP_DESIGN=VE_block_firm\n")
-            fdelay.write("export TOP_DESIGN_VC==${BASE_DIR}/setup/VE_block_firm.vc\n")
+            fdelay.write("export TOP_DESIGN=VE_block\n")
+            fdelay.write("export TOP_DESIGN_VC=${BASE_DIR}/setup/VE_block_firm.vc\n")
+            fdelay.write("export CDS_LOG_DIR=${BASE_DIR}/implementation/${TOP_DESIGN}/cds/logs\n")
+
             fdelay.write("export FIRM_MACRO_FILE=${IMPLEMENTATION_DIR}/pipeline/deliverables/firm/pipeline_firm_macro.tcl\n")
         else:
             fdelay.write("export TOP_DESIGN="+s+"\n")
-            fdelay.write("export TOP_DESIGN_VC==${VE_HOME}/logical/${TOP_DESIGN}.vc\n")
+            fdelay.write("export TOP_DESIGN_VC=${VE_HOME}/logical/${TOP_DESIGN}.vc\n")
             fdelay.write("export FIRM_MACRO_FILE=\"\"\n")
-        fdelay.write("export CDS_LOG_DIR=${BASE_DIR}/implementation/${TOP_DESIGN}/cds/logs\n")
-        fdelay.write("#export FLOORPLAN_DIMENSION=\"<dx_core> <dy_core> <margin>\"\n")
+        fdelay.write("export POWER_INTENT=${BASE_DIR}/constraints/${TOP_DESIGN}.upf\n")
+        fdelay.write("export FLOORPLAN_DIMENSIONS=\"<dx_core> <dy_core> <margin>\"\n")
 
 
 for s in ["pipeline", "VE_block"]:
@@ -199,7 +201,7 @@ for s in ["pipeline", "VE_block"]:
         fdelay.write("    -state {STD_V  -logic_expr {ss_top == STD_V}} \\\n")
         fdelay.write("    -state {HIGH_V -logic_expr {ss_top == HIGH_V}}\n")
 for s in ["pipeline", "VE_block"]:
-    with open(out("constraints",s+"sdc"),"w") as fdelay:
+    with open(out("constraints",s+".sdc"),"w") as fdelay:
         fdelay.write("set period 1000\n")
         fdelay.write("create_clock -name clk -period $period [get_ports CLK]\n")
         fdelay.write("\n")
